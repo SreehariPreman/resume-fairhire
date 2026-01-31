@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create ATS Model - Resume FairHire</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container { max-width: 700px; margin: 0 auto; }
+        .header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        .back-btn {
+            color: #1e3c72;
+            text-decoration: none;
+            font-size: 14px;
+            margin-bottom: 12px;
+            display: inline-block;
+        }
+        .back-btn:hover { color: #7e22ce; }
+        h1 { color: #1e3c72; font-size: 26px; margin-bottom: 8px; }
+        .subtitle { color: #666; font-size: 14px; }
+        .form-card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        .form-group { margin-bottom: 22px; }
+        label {
+            display: block;
+            color: #333;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        textarea { min-height: 180px; resize: vertical; }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #7e22ce;
+        }
+        .btn-create {
+            padding: 14px 32px;
+            font-size: 16px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #7e22ce 0%, #1e3c72 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-create:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(126, 34, 206, 0.4);
+        }
+        .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .hint { font-size: 12px; color: #888; margin-top: 6px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <a href="{{ url_for('dashboard') }}" class="back-btn">← Back to Dashboard</a>
+            <h1>➕ Create New ATS Model</h1>
+            <p class="subtitle">Define a custom ATS with a name and system prompt. It will appear in the Test ATS screen.</p>
+        </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        <div class="form-card">
+            <form method="POST" action="{{ url_for('create_model') }}">
+                <div class="form-group">
+                    <label for="model_name">Model Name</label>
+                    <input type="text" id="model_name" name="model_name" required placeholder="e.g. My Company ATS">
+                    <p class="hint">Display name shown in the Test ATS list.</p>
+                </div>
+                <div class="form-group">
+                    <label for="system_prompt">System Prompt</label>
+                    <textarea id="system_prompt" name="system_prompt" required placeholder="You are an ATS (Applicant Tracking System) for... Evaluate the resume against the job description and provide: 1. A match score from 0-100, 2. A decision: Accept or Reject, 3. A brief explanation."></textarea>
+                    <p class="hint">Instructions for the LLM when acting as this ATS. Include how to score and decide (Accept/Reject).</p>
+                </div>
+                <button type="submit" class="btn-create">Create ATS Model</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

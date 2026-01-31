@@ -1,1 +1,6 @@
 flask
+PyPDF2
+pdfplumber
+openai
+reportlab
+werkzeug
