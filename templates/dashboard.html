@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Resume FairHire</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            text-align: center;
+            background: white;
+            padding: 50px 40px;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            max-width: 700px;
+            width: 100%;
+        }
+        .header { margin-bottom: 40px; }
+        h1 { color: #1e3c72; font-size: 32px; margin-bottom: 10px; }
+        .subtitle { color: #666; font-size: 16px; margin-bottom: 10px; }
+        .logout-link {
+            display: inline-block;
+            color: #7e22ce;
+            font-size: 14px;
+            text-decoration: none;
+            margin-bottom: 30px;
+        }
+        .logout-link:hover { text-decoration: underline; }
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+        .option-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 35px 25px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .option-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            border-color: #1e3c72;
+        }
+        .option-card.create {
+            background: linear-gradient(135deg, #f0fdf4 0%, #bbf7d0 100%);
+        }
+        .option-icon { font-size: 48px; margin-bottom: 15px; }
+        .option-name { font-size: 22px; font-weight: bold; color: #1e3c72; margin-bottom: 8px; }
+        .option-desc { font-size: 14px; color: #666; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 FairHire Admin Dashboard</h1>
+            <p class="subtitle">Welcome, Admin</p>
+            <a href="{{ url_for('logout') }}" class="logout-link">Sign Out</a>
+        </div>
+        <div class="options-grid">
+            <a href="{{ url_for('test_ats') }}" class="option-card">
+                <div class="option-icon">🧪</div>
+                <div class="option-name">Test ATS</div>
+                <div class="option-desc">Run resume tests against existing ATS models (TCS, Infosys, IBM and your custom models).</div>
+            </a>
+            <a href="{{ url_for('create_model') }}" class="option-card create">
+                <div class="option-icon">➕</div>
+                <div class="option-name">Create New ATS Model</div>
+                <div class="option-desc">Define a new ATS model with a custom name and system prompt, then test it.</div>
+            </a>
+        </div>
+    </div>
+</body>
+</html>

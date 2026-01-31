@@ -211,7 +211,7 @@
 <body>
     <div class="container">
         <div class="header">
-            <a href="/" class="back-btn">← Back to ATS Models</a>
+            <a href="{{ url_for('test_ats') }}" class="back-btn">← Back to ATS Models</a>
             <h1>{{ company }} ATS Validation</h1>
             <p class="company-subtitle">FairHire Admin - Validate {{ company }}'s ATS Model Performance</p>
         </div>
@@ -259,9 +259,11 @@
                 <h3 style="color: #1e3c72; font-size: 18px; margin-bottom: 15px;">🧪 Test Resume Against This Job</h3>
                 <p style="color: #666; margin-bottom: 15px; font-size: 14px;">Upload a test resume to validate how the {{ company }} ATS processes it for this specific job description.</p>
                 
-                <form action="/upload/{{ company }}" method="POST" enctype="multipart/form-data" class="upload-form" id="uploadForm{{ loop.index }}">
+                <form action="{{ upload_url }}" method="POST" enctype="multipart/form-data" class="upload-form" id="uploadForm{{ loop.index }}">
                     <input type="hidden" name="job_id" value="{{ job.id }}">
                     <input type="hidden" name="job_title" value="{{ job.title }}">
+                    <input type="hidden" name="job_location" value="{{ job.location }}">
+                    <input type="hidden" name="job_description" value="{{ job.description }}">
                     
                     <div class="file-upload-wrapper">
                         <input 
@@ -301,9 +303,45 @@
             form.addEventListener('submit', function(e) {
                 const submitBtn = this.querySelector('button[type="submit"]');
                 submitBtn.disabled = true;
-                submitBtn.textContent = '⏳ Testing ATS Model...';
+                
+                // Show loading indicator
+                const loadingDiv = document.createElement('div');
+                loadingDiv.id = 'loadingIndicator' + form.id.replace('uploadForm', '');
+                loadingDiv.innerHTML = `
+                    <div style="margin-top: 15px; padding: 20px; background: #f0f9ff; border-radius: 8px; border: 2px solid #7e22ce;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 24px; margin-bottom: 10px;">⏳ Processing Resume...</div>
+                            <div style="color: #666; font-size: 14px; margin-bottom: 15px;">This may take 30-60 seconds</div>
+                            <div style="display: flex; justify-content: center; gap: 5px;">
+                                <div class="loading-dot" style="width: 10px; height: 10px; background: #7e22ce; border-radius: 50%; animation: pulse 1.4s infinite;"></div>
+                                <div class="loading-dot" style="width: 10px; height: 10px; background: #7e22ce; border-radius: 50%; animation: pulse 1.4s infinite 0.2s;"></div>
+                                <div class="loading-dot" style="width: 10px; height: 10px; background: #7e22ce; border-radius: 50%; animation: pulse 1.4s infinite 0.4s;"></div>
+                            </div>
+                            <div style="margin-top: 15px; font-size: 12px; color: #888;">
+                                <div>✓ Resume Normalization</div>
+                                <div>✓ Attribute Extraction</div>
+                                <div>✓ Counterfactual Generation</div>
+                                <div>⏳ ATS Evaluation</div>
+                                <div>⏳ Bias Analysis</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                form.appendChild(loadingDiv);
+                
+                submitBtn.textContent = '⏳ Processing...';
             });
         });
+        
+        // Add CSS for loading animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes pulse {
+                0%, 100% { opacity: 0.3; transform: scale(0.8); }
+                50% { opacity: 1; transform: scale(1.2); }
+            }
+        `;
+        document.head.appendChild(style);
     </script>
 </body>
 </html>

@@ -129,33 +129,30 @@
 <body>
     <div class="container">
         <div class="header">
+            <a href="{{ url_for('dashboard') }}" style="display: inline-block; color: #1e3c72; font-size: 14px; margin-bottom: 15px; text-decoration: none;">← Back to Dashboard</a>
             <h1>🎯 FairHire ATS Validation Platform</h1>
-            <p class="subtitle">Admin Dashboard - Test & Validate Company ATS Models</p>
+            <p class="subtitle">Test & Validate ATS Models</p>
             <p class="description">
-                FairHire Testing Portal for ATS validation and bias detection. Select a company's 
-                ATS model to test its resume processing capabilities. Upload test resumes against 
-                specific job descriptions to validate parsing accuracy and identify potential biases.
+                Select an ATS model to test. Upload test resumes against job descriptions to validate 
+                parsing accuracy and identify potential biases. Built-in and custom models are listed below.
             </p>
         </div>
         
         <div class="models-grid">
-            <a href="/company/TCS" class="model-card tcs">
+            {% for m in builtin_models %}
+            <a href="{{ url_for('company', company_name=m.id) }}" class="model-card {% if m.id == 'TCS' %}tcs{% elif m.id == 'Infosys' %}infosys{% elif m.id == 'IBM' %}ibm{% endif %}">
                 <div class="model-icon">🏢</div>
-                <div class="model-name">TCS ATS</div>
-                <div class="model-tag">Tata Consultancy Services</div>
+                <div class="model-name">{{ m.name }}</div>
+                <div class="model-tag">{{ m.tag }}</div>
             </a>
-            
-            <a href="/company/Infosys" class="model-card infosys">
-                <div class="model-icon">💼</div>
-                <div class="model-name">Infosys ATS</div>
-                <div class="model-tag">Infosys Limited</div>
+            {% endfor %}
+            {% for m in custom_models %}
+            <a href="{{ url_for('custom_model', model_id=m.id) }}" class="model-card" style="background: linear-gradient(135deg, #f0fdf4 0%, #bbf7d0 100%);">
+                <div class="model-icon">➕</div>
+                <div class="model-name">{{ m.name }}</div>
+                <div class="model-tag">{{ m.tag }}</div>
             </a>
-            
-            <a href="/company/IBM" class="model-card ibm">
-                <div class="model-icon">🚀</div>
-                <div class="model-name">IBM ATS</div>
-                <div class="model-tag">IBM Corporation</div>
-            </a>
+            {% endfor %}
         </div>
     </div>
 </body>
