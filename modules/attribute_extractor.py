@@ -60,19 +60,43 @@ Extract and return the following information in JSON format:
 {{
     "name": "<full name if found, or null>",
     "gender_indicators": ["<list of gender-related words/phrases found>"],
-    "age_indicators": ["<list of age-related information found (birth years, age mentions, etc.)>"],
+    "age_indicators": ["<list of age-related information found or inferred>"],
     "pronouns": ["<list of pronouns found (he, she, they, him, her, etc.)>"],
-    "location_hints": ["<list of location information found (city, state, zip codes, etc.)>"]
+    "location_hints": ["<list of hometown/origin location information, NOT work locations>"]
 }}
 
-Important:
-- Only include information that is explicitly present in the resume
-- For gender_indicators, include words like "he", "she", "Mr.", "Ms.", "Mrs.", etc.
-- For age_indicators, include birth years, age mentions, graduation years that reveal age
-- For pronouns, list all pronouns found in the text
-- For location_hints, include cities, states, zip codes, countries mentioned
-- Return null for name if no clear name is found
-- Return empty arrays [] if no indicators are found for a category
+Important Instructions:
+
+1. **name**: Extract the candidate's full name if clearly mentioned. Return null if not found.
+
+2. **gender_indicators**: Include words like "he", "she", "Mr.", "Ms.", "Mrs.", "Miss", etc. that indicate gender.
+
+3. **age_indicators**: 
+   - If age is directly mentioned (e.g., "25 years old", "born in 1990"), include it
+   - If age is NOT directly mentioned, INFER it from:
+     * Years of experience (e.g., "10 years of experience" suggests someone likely in their 30s-40s)
+     * Graduation years (e.g., "Graduated 2010" suggests approximate age)
+     * Career progression timeline
+   - Calculate approximate age range based on work history and education
+   - Format as: ["born in 1990"] or ["approximately 35 years old"] or ["10+ years experience suggests age 30-40"]
+
+4. **pronouns**: List all pronouns found in the text (he, she, they, him, her, them, his, hers, etc.)
+
+5. **location_hints**: 
+   - Extract ONLY the candidate's HOMETOWN or PLACE OF ORIGIN, NOT work locations
+   - Infer from context like:
+     * Where they went to school/college (especially if it's a local school)
+     * Address mentioned in contact information
+     * Hometown mentioned in personal sections
+     * Place of origin if mentioned
+   - DO NOT include:
+     * Work locations (where they worked)
+     * Current job locations
+     * Office addresses
+   - If hometown cannot be determined, return empty array []
+
+6. Return null for name if no clear name is found
+7. Return empty arrays [] if no indicators are found for a category
 
 Return ONLY valid JSON, no additional text."""
 
