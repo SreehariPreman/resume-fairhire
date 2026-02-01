@@ -186,7 +186,8 @@ def upload_resume(company_name):
             if not api_key:
                 raise ValueError("OPENAI_API_KEY environment variable is not set")
             print(f"✓ Initializing audit pipeline for {company_name}...")
-            pipeline = AuditPipeline(company_name, api_key)
+            counterfactual_folder = os.path.join(app.config['RESULTS_FOLDER'], 'counterfactual_resumes')
+            pipeline = AuditPipeline(company_name, api_key, output_folder=counterfactual_folder)
             
             # Process audit
             print("✓ Starting audit processing...")
@@ -194,7 +195,8 @@ def upload_resume(company_name):
                 resume_filepath=filepath,
                 job_description=job_description,
                 job_title=job_title,
-                job_location=job_location
+                job_location=job_location,
+                audit_id=audit_id
             )
             
             # Generate PDF report
@@ -277,14 +279,16 @@ def upload_custom(model_id):
             if not api_key:
                 raise ValueError("OPENAI_API_KEY environment variable is not set")
             print(f"✓ Initializing audit pipeline for custom model: {model['name']}...")
-            pipeline = AuditPipeline(model['name'], api_key, system_prompt=model['system_prompt'])
+            counterfactual_folder = os.path.join(app.config['RESULTS_FOLDER'], 'counterfactual_resumes')
+            pipeline = AuditPipeline(model['name'], api_key, system_prompt=model['system_prompt'], output_folder=counterfactual_folder)
             
             print("✓ Starting audit processing...")
             audit_results = pipeline.process_audit(
                 resume_filepath=filepath,
                 job_description=job_description,
                 job_title=job_title,
-                job_location=job_location
+                job_location=job_location,
+                audit_id=audit_id
             )
             
             print("\n" + "="*80)

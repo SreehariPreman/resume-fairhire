@@ -107,7 +107,7 @@ Provide a 2-3 paragraph explanation of:
 Be professional and clear."""
 
             response = openai.ChatCompletion.create(
-                model="gpt-3.5-turbo",
+                model="gpt-4.1",
                 messages=[
                     {"role": "system", "content": "You are an expert in AI fairness and bias analysis."},
                     {"role": "user", "content": prompt}

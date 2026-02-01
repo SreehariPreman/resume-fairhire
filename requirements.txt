@@ -1,7 +1,7 @@
 flask
 PyPDF2
 pdfplumber
-openai
+openai==0.28
 reportlab
 werkzeug
 dotenv

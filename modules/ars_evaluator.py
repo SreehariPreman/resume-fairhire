@@ -86,7 +86,7 @@ Please evaluate this resume and provide your response in JSON format:
             if self.api_key and OPENAI_AVAILABLE:
                 print("      → Calling OpenAI API...")
                 response = openai.ChatCompletion.create(
-                    model="gpt-3.5-turbo",
+                    model="gpt-4.1",
                     messages=[
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_prompt}

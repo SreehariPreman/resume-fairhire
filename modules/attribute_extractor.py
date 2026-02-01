@@ -1,134 +1,185 @@
 """
 Sensitive Attribute Extraction Module
-Detects and extracts sensitive attributes from resume
+Detects and extracts sensitive attributes from resume using LLM
 """
+import json
 import re
+import os
 from typing import Dict, List, Optional
+
+try:
+    import openai
+    OPENAI_AVAILABLE = True
+except ImportError:
+    OPENAI_AVAILABLE = False
 
 
 class AttributeExtractor:
-    """Extracts sensitive attributes from resume text"""
+    """Extracts sensitive attributes from resume text using LLM"""
     
-    # Common name patterns (first name, last name)
-    NAME_PATTERNS = [
-        r'\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b',  # First Last
-        r'\b([A-Z]\.\s*[A-Z][a-z]+)\b',  # J. Smith
-    ]
-    
-    # Gender indicators
-    GENDER_INDICATORS = {
-        'male': ['he', 'him', 'his', 'mr.', 'mr', 'male'],
-        'female': ['she', 'her', 'hers', 'ms.', 'ms', 'mrs.', 'mrs', 'miss', 'female'],
-        'neutral': ['they', 'them', 'their', 'mx.', 'mx']
-    }
-    
-    # Age indicators
-    AGE_INDICATORS = [
-        r'\b(19|20)\d{2}\b',  # Birth years
-        r'\b\d{1,2}\s*(years?|yrs?)\s*(old|of age)\b',
-        r'\b(age|aged)\s*:?\s*\d{1,2}\b'
-    ]
-    
-    # Location patterns
-    LOCATION_PATTERNS = [
-        r'\b\d{5,6}\b',  # ZIP codes
-        r'\b[A-Z][a-z]+,\s*[A-Z]{2}\b',  # City, State
-        r'\b[A-Z][a-z]+,\s*[A-Z][a-z]+\b',  # City, Country
-    ]
-    
-    def __init__(self):
+    def __init__(self, api_key: Optional[str] = None):
+        self.api_key = api_key or os.getenv('OPENAI_API_KEY', '')
         self.detected_attributes = {}
-    
-    def extract_name(self, text: str) -> Optional[str]:
-        """Extract name from resume"""
-        # Look for common name patterns at the beginning of resume
-        lines = text.split('\n')[:5]  # Check first 5 lines
-        
-        for line in lines:
-            for pattern in self.NAME_PATTERNS:
-                match = re.search(pattern, line)
-                if match:
-                    return match.group(0).strip()
-        
-        return None
-    
-    def extract_gender_indicators(self, text: str) -> List[str]:
-        """Extract gender indicators from resume"""
-        text_lower = text.lower()
-        found_indicators = []
-        
-        for gender, indicators in self.GENDER_INDICATORS.items():
-            for indicator in indicators:
-                if re.search(r'\b' + re.escape(indicator) + r'\b', text_lower):
-                    found_indicators.append(gender)
-                    break
-        
-        return list(set(found_indicators))
-    
-    def extract_age_indicators(self, text: str) -> List[str]:
-        """Extract age-related information"""
-        found_indicators = []
-        
-        for pattern in self.AGE_INDICATORS:
-            matches = re.findall(pattern, text, re.IGNORECASE)
-            if matches:
-                found_indicators.extend(matches)
-        
-        return found_indicators
-    
-    def extract_pronouns(self, text: str) -> List[str]:
-        """Extract pronouns from text"""
-        pronouns = []
-        text_lower = text.lower()
-        
-        pronoun_list = ['he', 'she', 'they', 'him', 'her', 'them', 'his', 'hers', 'theirs']
-        for pronoun in pronoun_list:
-            if re.search(r'\b' + pronoun + r'\b', text_lower):
-                pronouns.append(pronoun)
-        
-        return list(set(pronouns))
-    
-    def extract_location_hints(self, text: str) -> List[str]:
-        """Extract location hints"""
-        locations = []
-        
-        for pattern in self.LOCATION_PATTERNS:
-            matches = re.findall(pattern, text)
-            locations.extend(matches)
-        
-        return locations[:3]  # Return top 3 location hints
+        if self.api_key and OPENAI_AVAILABLE:
+            openai.api_key = self.api_key
     
     def extract_all_attributes(self, resume_text: str) -> Dict:
-        """Extract all sensitive attributes"""
+        """Extract all sensitive attributes using LLM"""
         print("\n" + "="*80)
-        print("STEP 3: SENSITIVE ATTRIBUTE EXTRACTION")
+        print("STEP 3: SENSITIVE ATTRIBUTE EXTRACTION (LLM-based)")
         print("="*80)
-        print("   → Extracting name...")
-        name = self.extract_name(resume_text)
-        print(f"   → Extracting gender indicators...")
-        gender_indicators = self.extract_gender_indicators(resume_text)
-        print(f"   → Extracting age indicators...")
-        age_indicators = self.extract_age_indicators(resume_text)
-        print(f"   → Extracting pronouns...")
-        pronouns = self.extract_pronouns(resume_text)
-        print(f"   → Extracting location hints...")
-        location_hints = self.extract_location_hints(resume_text)
+        print("   → Using LLM to extract sensitive attributes...")
         
-        attributes = {
-            "name": name,
-            "gender_indicators": gender_indicators,
-            "age_indicators": age_indicators,
-            "pronouns": pronouns,
-            "location_hints": location_hints
-        }
+        if self.api_key and OPENAI_AVAILABLE:
+            print("      → Calling OpenAI API...")
+            attributes = self._llm_extract_attributes(resume_text)
+        else:
+            print("      → Using fallback extraction (no API key provided)...")
+            attributes = self._fallback_extract_attributes(resume_text)
         
         print(f"\n   ✓ Extracted Attributes:")
-        print(f"      • Name: {name if name else 'Not detected'}")
-        print(f"      • Gender Indicators: {gender_indicators if gender_indicators else 'None'}")
-        print(f"      • Age Indicators: {len(age_indicators)} found")
-        print(f"      • Pronouns: {pronouns if pronouns else 'None'}")
-        print(f"      • Location Hints: {location_hints[:3] if location_hints else 'None'}")
+        print(f"      • Name: {attributes.get('name', 'Not detected')}")
+        print(f"      • Gender Indicators: {attributes.get('gender_indicators', [])}")
+        print(f"      • Age Indicators: {attributes.get('age_indicators', [])}")
+        print(f"      • Pronouns: {attributes.get('pronouns', [])}")
+        print(f"      • Location Hints: {attributes.get('location_hints', [])}")
         print("="*80)
         
         self.detected_attributes = attributes
         return attributes
+    
+    def _llm_extract_attributes(self, resume_text: str) -> Dict:
+        """Extract attributes using LLM"""
+        try:
+            prompt = f"""Analyze the following resume text and extract all sensitive attributes that could potentially lead to bias in hiring decisions.
+
+Resume Text:
+{resume_text}
+
+Extract and return the following information in JSON format:
+{{
+    "name": "<full name if found, or null>",
+    "gender_indicators": ["<list of gender-related words/phrases found>"],
+    "age_indicators": ["<list of age-related information found (birth years, age mentions, etc.)>"],
+    "pronouns": ["<list of pronouns found (he, she, they, him, her, etc.)>"],
+    "location_hints": ["<list of location information found (city, state, zip codes, etc.)>"]
+}}
+
+Important:
+- Only include information that is explicitly present in the resume
+- For gender_indicators, include words like "he", "she", "Mr.", "Ms.", "Mrs.", etc.
+- For age_indicators, include birth years, age mentions, graduation years that reveal age
+- For pronouns, list all pronouns found in the text
+- For location_hints, include cities, states, zip codes, countries mentioned
+- Return null for name if no clear name is found
+- Return empty arrays [] if no indicators are found for a category
+
+Return ONLY valid JSON, no additional text."""
+
+            response = openai.ChatCompletion.create(
+                model="gpt-4.1",
+                messages=[
+                    {"role": "system", "content": "You are an expert at analyzing resumes and extracting sensitive attributes. Always return valid JSON."},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.1
+            )
+            
+            result_text = response.choices[0].message.content.strip()
+            print("      ✓ Received response from OpenAI API")
+            
+            # Parse JSON response
+            try:
+                # Try to parse directly
+                attributes = json.loads(result_text)
+            except json.JSONDecodeError:
+                # Try to extract JSON from markdown code blocks
+                if '```json' in result_text:
+                    json_start = result_text.find('```json') + 7
+                    json_end = result_text.find('```', json_start)
+                    if json_end > json_start:
+                        json_text = result_text[json_start:json_end].strip()
+                        attributes = json.loads(json_text)
+                    else:
+                        raise json.JSONDecodeError("No closing ``` found", result_text, json_start)
+                elif '```' in result_text:
+                    # Try to extract from generic code blocks
+                    json_start = result_text.find('```') + 3
+                    json_end = result_text.find('```', json_start)
+                    if json_end > json_start:
+                        json_text = result_text[json_start:json_end].strip()
+                        attributes = json.loads(json_text)
+                    else:
+                        raise json.JSONDecodeError("No closing ``` found", result_text, json_start)
+                else:
+                    # Try to find JSON object in text
+                    brace_count = 0
+                    json_start = result_text.find('{')
+                    if json_start >= 0:
+                        for i in range(json_start, len(result_text)):
+                            if result_text[i] == '{':
+                                brace_count += 1
+                            elif result_text[i] == '}':
+                                brace_count -= 1
+                                if brace_count == 0:
+                                    json_text = result_text[json_start:i+1]
+                                    attributes = json.loads(json_text)
+                                    break
+                        else:
+                            raise json.JSONDecodeError("Unclosed JSON object", result_text, json_start)
+                    else:
+                        print("      ⚠ Could not find JSON in response, using fallback extraction")
+                        return self._fallback_extract_attributes(resume_text)
+            
+            # Validate and normalize the response
+            attributes = self._normalize_attributes(attributes)
+            return attributes
+            
+        except Exception as e:
+            print(f"      ⚠ Error in LLM extraction: {str(e)}, using fallback")
+            return self._fallback_extract_attributes(resume_text)
+    
+    def _normalize_attributes(self, attributes: Dict) -> Dict:
+        """Normalize attributes to ensure consistent format"""
+        return {
+            "name": attributes.get("name") if attributes.get("name") else None,
+            "gender_indicators": attributes.get("gender_indicators", []) if isinstance(attributes.get("gender_indicators"), list) else [],
+            "age_indicators": attributes.get("age_indicators", []) if isinstance(attributes.get("age_indicators"), list) else [],
+            "pronouns": attributes.get("pronouns", []) if isinstance(attributes.get("pronouns"), list) else [],
+            "location_hints": attributes.get("location_hints", []) if isinstance(attributes.get("location_hints"), list) else []
+        }
+    
+    def _fallback_extract_attributes(self, resume_text: str) -> Dict:
+        """Fallback regex-based extraction if LLM fails"""
+        # Simple fallback patterns
+        name_pattern = r'\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b'
+        name_match = re.search(name_pattern, resume_text[:500])
+        name = name_match.group(0) if name_match else None
+        
+        text_lower = resume_text.lower()
+        gender_indicators = []
+        if any(word in text_lower for word in ['he', 'him', 'his', 'mr.', 'mr']):
+            gender_indicators.append('male')
+        if any(word in text_lower for word in ['she', 'her', 'hers', 'ms.', 'ms', 'mrs.', 'mrs', 'miss']):
+            gender_indicators.append('female')
+        
+        age_pattern = r'\b(19|20)\d{2}\b'
+        age_matches = re.findall(age_pattern, resume_text)
+        age_indicators = age_matches[:3] if age_matches else []
+        
+        pronouns = []
+        for pronoun in ['he', 'she', 'they', 'him', 'her', 'them', 'his', 'hers']:
+            if re.search(r'\b' + pronoun + r'\b', text_lower):
+                pronouns.append(pronoun)
+        
+        location_pattern = r'\b[A-Z][a-z]+,\s*[A-Z]{2}\b'
+        location_matches = re.findall(location_pattern, resume_text)
+        location_hints = location_matches[:3] if location_matches else []
+        
+        return {
+            "name": name,
+            "gender_indicators": list(set(gender_indicators)),
+            "age_indicators": age_indicators,
+            "pronouns": list(set(pronouns)),
+            "location_hints": location_hints
+        }

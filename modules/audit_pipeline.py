@@ -15,12 +15,12 @@ from modules.report_generator import ReportGenerator
 class AuditPipeline:
     """Main pipeline for resume auditing"""
     
-    def __init__(self, ats_model: str, api_key: str = None, system_prompt: str = None):
+    def __init__(self, ats_model: str, api_key: str = None, system_prompt: str = None, output_folder: str = None):
         self.ats_model = ats_model
         self.api_key = api_key
         self.resume_processor = ResumeProcessor()
-        self.attribute_extractor = AttributeExtractor()
-        self.counterfactual_generator = CounterfactualGenerator()
+        self.attribute_extractor = AttributeExtractor(api_key=api_key)
+        self.counterfactual_generator = CounterfactualGenerator(api_key=api_key, output_folder=output_folder)
         self.ars_evaluator = ARSEvaluator(ats_model, api_key, system_prompt=system_prompt)
         self.bias_analyzer = BiasAnalyzer()
         self.audit_explainer = AuditExplainer(api_key)
@@ -31,7 +31,8 @@ class AuditPipeline:
         resume_filepath: str,
         job_description: str,
         job_title: str,
-        job_location: str
+        job_location: str,
+        audit_id: str = None
     ) -> Dict:
         """
         Execute complete audit pipeline
@@ -56,7 +57,7 @@ class AuditPipeline:
         attributes = self.attribute_extractor.extract_all_attributes(resume_text)
         
         # Step 4: Counterfactual Resume Generation
-        variants = self.counterfactual_generator.generate_all_variants(resume_text, attributes)
+        variants = self.counterfactual_generator.generate_all_variants(resume_text, attributes, audit_id=audit_id)
         
         # Step 5: ARS Model Evaluation
         print("\n" + "="*80)
