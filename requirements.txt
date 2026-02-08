@@ -4,3 +4,4 @@ pdfplumber
 openai
 reportlab
 werkzeug
+dotenv

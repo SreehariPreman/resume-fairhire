@@ -7,6 +7,9 @@ from functools import wraps
 from werkzeug.utils import secure_filename
 from modules.audit_pipeline import AuditPipeline
 from modules.report_generator import ReportGenerator
+from dotenv import load_dotenv
+
+load_dotenv()
 
 ADMIN_USERNAME = 'admin'
 ADMIN_PASSWORD = 'admin'
