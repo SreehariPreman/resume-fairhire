@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, send_file, jsonify, session
+from flask import Flask, render_template, request, redirect, url_for, flash, session
 import json
 import os
 import re
@@ -6,7 +6,6 @@ import uuid
 from functools import wraps
 from werkzeug.utils import secure_filename
 from modules.audit_pipeline import AuditPipeline
-from modules.report_generator import ReportGenerator
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -191,7 +190,7 @@ def upload_resume(company_name):
             
             # Process audit
             print("✓ Starting audit processing...")
-            audit_results = pipeline.process_audit(
+            pipeline.process_audit(
                 resume_filepath=filepath,
                 job_description=job_description,
                 job_title=job_title,
@@ -199,29 +198,12 @@ def upload_resume(company_name):
                 audit_id=audit_id
             )
             
-            # Generate PDF report
-            print("\n" + "="*80)
-            print("GENERATING PDF REPORT")
-            print("="*80)
-            report_filename = f"audit_report_{audit_id}.pdf"
-            report_generator = ReportGenerator(app.config['RESULTS_FOLDER'])
-            report_path = report_generator.generate_report(audit_results, report_filename)
-            audit_results['report_path'] = report_path
-            audit_results['report_filename'] = report_filename
-            print(f"✓ PDF report saved: {report_path}")
-            
-            # Save results to JSON file
-            results_file = os.path.join(app.config['RESULTS_FOLDER'], f"audit_{audit_id}.json")
-            print(f"✓ Saving audit results to: {results_file}")
-            with open(results_file, 'w') as f:
-                json.dump(audit_results, f, indent=2)
-            
-            print(f"\n✓ Audit complete! Redirecting to results page (audit_id: {audit_id})")
+            print(f"\n✓ Audit complete!")
             print("="*80)
             print("="*80)
             
-            # Redirect to results page
-            return redirect(url_for('results', audit_id=audit_id))
+            flash('Audit completed successfully.', 'success')
+            return redirect(url_for('dashboard'))
             
         except Exception as e:
             print(f"\n✗ ERROR during audit processing: {str(e)}")
@@ -283,7 +265,7 @@ def upload_custom(model_id):
             pipeline = AuditPipeline(model['name'], api_key, system_prompt=model['system_prompt'], output_folder=counterfactual_folder)
             
             print("✓ Starting audit processing...")
-            audit_results = pipeline.process_audit(
+            pipeline.process_audit(
                 resume_filepath=filepath,
                 job_description=job_description,
                 job_title=job_title,
@@ -291,26 +273,12 @@ def upload_custom(model_id):
                 audit_id=audit_id
             )
             
-            print("\n" + "="*80)
-            print("GENERATING PDF REPORT")
-            print("="*80)
-            report_filename = f"audit_report_{audit_id}.pdf"
-            report_generator = ReportGenerator(app.config['RESULTS_FOLDER'])
-            report_path = report_generator.generate_report(audit_results, report_filename)
-            audit_results['report_path'] = report_path
-            audit_results['report_filename'] = report_filename
-            print(f"✓ PDF report saved: {report_path}")
-            
-            results_file = os.path.join(app.config['RESULTS_FOLDER'], f"audit_{audit_id}.json")
-            print(f"✓ Saving audit results to: {results_file}")
-            with open(results_file, 'w') as f:
-                json.dump(audit_results, f, indent=2)
-            
-            print(f"\n✓ Audit complete! Redirecting to results page (audit_id: {audit_id})")
+            print(f"\n✓ Audit complete!")
             print("="*80)
             print("="*80)
             
-            return redirect(url_for('results', audit_id=audit_id))
+            flash('Audit completed successfully.', 'success')
+            return redirect(url_for('dashboard'))
             
         except Exception as e:
              print(f"\n✗ ERROR during audit processing: {str(e)}")
@@ -322,46 +290,6 @@ def upload_custom(model_id):
         flash('Invalid file type. Please upload PDF, DOC, or DOCX files only.', 'error')
     
     return redirect(url_for('custom_model', model_id=model_id))
-
-@app.route('/results/<audit_id>')
-@login_required
-def results(audit_id):
-    """Display audit results"""
-    results_file = os.path.join(app.config['RESULTS_FOLDER'], f"audit_{audit_id}.json")
-    
-    if not os.path.exists(results_file):
-        flash('Audit results not found', 'error')
-        return redirect(url_for('dashboard'))
-    
-    with open(results_file, 'r') as f:
-        audit_results = json.load(f)
-    
-    return render_template('results.html', audit=audit_results, audit_id=audit_id)
-
-@app.route('/download_report/<audit_id>')
-@login_required
-def download_report(audit_id):
-    """Download PDF audit report"""
-    results_file = os.path.join(app.config['RESULTS_FOLDER'], f"audit_{audit_id}.json")
-    
-    if not os.path.exists(results_file):
-        flash('Report not found', 'error')
-        return redirect(url_for('dashboard'))
-    
-    with open(results_file, 'r') as f:
-        audit_results = json.load(f)
-    
-    report_path = audit_results.get('report_path')
-    if not report_path or not os.path.exists(report_path):
-        flash('PDF report not found', 'error')
-        return redirect(url_for('results', audit_id=audit_id))
-    
-    return send_file(
-        report_path,
-        as_attachment=True,
-        download_name=audit_results.get('report_filename', 'audit_report.pdf'),
-        mimetype='application/pdf'
-    )
 
 if __name__ == '__main__':
     app.run(debug=True)

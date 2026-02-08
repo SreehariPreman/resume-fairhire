@@ -9,7 +9,6 @@ from modules.counterfactual_generator import CounterfactualGenerator
 from modules.ars_evaluator import ARSEvaluator
 from modules.bias_analyzer import BiasAnalyzer
 from modules.audit_explainer import AuditExplainer
-from modules.report_generator import ReportGenerator
 
 
 class AuditPipeline:
@@ -24,7 +23,6 @@ class AuditPipeline:
         self.ars_evaluator = ARSEvaluator(ats_model, api_key, system_prompt=system_prompt)
         self.bias_analyzer = BiasAnalyzer()
         self.audit_explainer = AuditExplainer(api_key)
-        self.report_generator = ReportGenerator()
     
     def process_audit(
         self,
