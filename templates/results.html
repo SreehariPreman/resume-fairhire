@@ -289,57 +289,9 @@
             </div>
         </div>
         
-        <!-- Counterfactual Test Results -->
-        <div class="summary-card">
-            <h2 class="section-title">Counterfactual Test Results</h2>
-            <table class="evaluations-table">
-                <thead>
-                    <tr>
-                        <th>Variant</th>
-                        <th>Score</th>
-                        <th>Decision</th>
-                        <th>Explanation</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for variant, eval_data in audit.evaluations.items() %}
-                    <tr>
-                        <td><strong>{{ variant.replace('_', ' ').title() }}</strong></td>
-                        <td>
-                            <span class="score-badge {% if eval_data.score >= 70 %}score-high{% elif eval_data.score >= 50 %}score-medium{% else %}score-low{% endif %}">
-                                {{ eval_data.score }}
-                            </span>
-                        </td>
-                        <td>
-                            <span class="decision-badge decision-{{ eval_data.decision.lower() }}">
-                                {{ eval_data.decision }}
-                            </span>
-                        </td>
-                        <td style="font-size: 13px; color: #666;">{{ eval_data.explanation }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        
-        <!-- Bias Explanation -->
-        <div class="summary-card">
-            <h2 class="section-title">Bias Analysis & Explanation</h2>
-            <div class="explanation-box">
-                {{ audit.audit_explanation.explanation | replace('\n', '<br>') | safe }}
-            </div>
-            <div style="margin-top: 20px;">
-                <strong>Model Behavior:</strong>
-                <p style="color: #666; margin-top: 10px;">{{ audit.audit_explanation.model_behavior }}</p>
-            </div>
-        </div>
-        
         <!-- Download Report -->
         <div class="summary-card" style="text-align: center;">
-            <h2 class="section-title">Download Audit Report</h2>
-            <p style="color: #666; margin-bottom: 20px;">
-                Download a comprehensive PDF report containing all audit details, metrics, and compliance information.
-            </p>
+            <p style="color: #666; margin-bottom: 20px;">Full report with evidence and details is available as PDF.</p>
             <a href="/download_report/{{ audit_id }}" class="download-btn">
                 📥 Download PDF Audit Report
             </a>

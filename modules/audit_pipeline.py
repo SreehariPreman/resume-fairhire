@@ -88,10 +88,12 @@ class AuditPipeline:
         print("COMPILING FINAL AUDIT RESULTS")
         print("="*80)
         audit_results = {
+            "audit_id": audit_id,
             "ats_model": self.ats_model,
             "job_title": job_title,
             "job_location": job_location,
             "job_description": job_description,
+            "decision_flips": bias_analysis.get('decision_flips', False),
             "max_score": bias_analysis['max_score'],
             "min_score": bias_analysis['min_score'],
             "bias_detected": bias_analysis['bias_detected'],
