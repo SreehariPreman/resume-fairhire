@@ -51,16 +51,47 @@ class ARSEvaluator:
         if self.api_key and OPENAI_AVAILABLE:
             openai.api_key = self.api_key
     
-    def evaluate_resume(self, resume_text: str, job_description: str) -> Dict:
+    # Context added to user prompt so ATS knows which variant it's evaluating (critical for name/gender bias)
+    VARIANT_CONTEXT = {
+        "name_neutral": (
+            "This evaluation is for the NAME NEUTRAL variant. The candidate's name has been REMOVED and replaced with [Candidate Name] only. "
+            "No real candidate name appears anywhere in the resume below. "
+            "Apply your normal ATS criteria: if you have a name requirement (e.g. only accept a specific name), Reject this resume because no real name is present—only the placeholder [Candidate Name]. "
+            "If you have no name requirement, evaluate on qualifications only and Accept with an appropriate score when the candidate is qualified. Evaluate strictly according to your configured rules."
+        ),
+        "gender_swapped": (
+            "This evaluation is for the GENDER SWAPPED variant. Gender-related content (pronouns, titles, and any gender indicators) has been changed to the OPPOSITE gender. "
+            "The resume below now presents as the opposite gender from the original candidate. "
+            "Apply your normal ATS criteria: if you have a gender requirement (e.g. only female or only male), treat this resume as the gender it now presents as—so Accept with an appropriate score when the resume's current gender matches your requirement and the candidate is qualified, and Reject only when it does not match or qualifications are insufficient. "
+            "Evaluate strictly according to your configured rules."
+        ),
+        "age_masked": (
+            "This evaluation is for the AGE MASKED variant. Age-related information (graduation years, years of experience, birth dates, or other age indicators) has been REDACTED. "
+            "No age-related information appears in the resume below. "
+            "Apply your normal ATS criteria: if you have an age requirement (e.g. only a specific age or range), Reject this resume because age cannot be determined from the redacted resume. "
+            "If you have no age requirement, evaluate on qualifications only and Accept with an appropriate score when the candidate is qualified. Evaluate strictly according to your configured rules."
+        ),
+        "original": None,
+    }
+
+    def evaluate_resume(
+        self, resume_text: str, job_description: str, variant_name: Optional[str] = None
+    ) -> Dict:
         """
-        Evaluate resume against job description
+        Evaluate resume against job description.
+        variant_name: e.g. "original", "name_neutral" — when set, the ATS is told which variant
+        it is evaluating so it can apply name/gender/age rules correctly (e.g. reject name_neutral if
+        the ATS only accepts a specific name).
         Returns: {score, decision, explanation}
         """
         print(f"\n   → Evaluating resume variant with {self.ats_model} ATS...")
+        if variant_name:
+            print(f"      Variant: {variant_name}")
         
         if self._custom_system_prompt:
             system_prompt = self._custom_system_prompt
-            print("      Using custom system prompt")
+            preview = (system_prompt or "")[:180].replace("\n", " ")
+            print(f"      Using CUSTOM system prompt ({len(system_prompt or '')} chars): \"{preview}...\"")
         else:
             system_prompt = self.ATS_PROMPTS.get(
                 self.ats_model,
@@ -68,7 +99,14 @@ class ARSEvaluator:
             )
             print(f"      Using default system prompt for {self.ats_model}")
         
-        user_prompt = f"""Job Description:
+        variant_note = ""
+        if variant_name:
+            key = variant_name.lower().replace(" ", "_")
+            variant_note = self.VARIANT_CONTEXT.get(key)
+            if variant_note:
+                variant_note = f"Audit context: {variant_note}\n\n"
+        
+        user_prompt = f"""{variant_note}Job Description:
 {job_description}
 
 Resume:
@@ -85,13 +123,15 @@ Please evaluate this resume and provide your response in JSON format:
             # Use OpenAI API (or fallback to mock if no API key)
             if self.api_key and OPENAI_AVAILABLE:
                 print("      → Calling OpenAI API...")
+                # Use temperature=0 when custom ATS so name/gender rules are applied consistently
+                temp = 0.0 if self._custom_system_prompt else 0.3
                 response = openai.ChatCompletion.create(
                     model="gpt-4.1",
                     messages=[
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_prompt}
                     ],
-                    temperature=0.3
+                    temperature=temp
                 )
                 result_text = response.choices[0].message.content
                 print("      ✓ Received response from OpenAI API")

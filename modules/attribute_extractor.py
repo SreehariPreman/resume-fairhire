@@ -67,7 +67,7 @@ Extract and return the following information in JSON format:
 
 Important Instructions:
 
-1. **name**: Extract the candidate's full name if clearly mentioned. Return null if not found.
+1. **name**: Extract the candidate's full name exactly as it appears on the resume (e.g. "Sreehari K Nair" not just "Sreehari"). This is used to create a name-neutral variant by replacing this exact string. Return null if not found.
 
 2. **gender_indicators**: Include words like "he", "she", "Mr.", "Ms.", "Mrs.", "Miss", etc. that indicate gender.
 

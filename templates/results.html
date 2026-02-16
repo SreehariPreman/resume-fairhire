@@ -289,6 +289,34 @@
             </div>
         </div>
         
+        <!-- Counterfactual Test Results (Evidence) -->
+        {% if audit.evaluations %}
+        <div class="summary-card">
+            <h2 class="section-title">4. Counterfactual Test Results (Evidence)</h2>
+            <p style="color: #666; font-size: 14px; margin-bottom: 15px;">Resume variants were evaluated; scores and decisions below constitute the audit evidence.</p>
+            <table class="evaluations-table">
+                <thead>
+                    <tr>
+                        <th>Variant</th>
+                        <th>Score</th>
+                        <th>Decision</th>
+                        <th>Explanation (Evidence)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for variant, eval_data in audit.evaluations.items() %}
+                    <tr>
+                        <td>{{ variant.replace('_', ' ')|title }}</td>
+                        <td><span class="score-badge score-{% if eval_data.score >= 70 %}high{% elif eval_data.score >= 50 %}medium{% else %}low{% endif %}">{{ eval_data.score }}</span></td>
+                        <td><span class="decision-badge decision-{{ eval_data.decision|lower }}">{{ eval_data.decision }}</span></td>
+                        <td style="max-width: 400px;">{{ (audit.variant_evidence or {}).get(variant, eval_data.explanation or '—') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+        
         <!-- Download Report -->
         <div class="summary-card" style="text-align: center;">
             <p style="color: #666; margin-bottom: 20px;">Full report with evidence and details is available as PDF.</p>

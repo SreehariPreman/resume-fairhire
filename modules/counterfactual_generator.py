@@ -51,6 +51,9 @@ class CounterfactualGenerator:
             name_neutral = self._fallback_name_neutral(resume_text, attributes)
             age_masked = self._fallback_age_masked(resume_text, attributes)
         
+        # Force-sanitize name_neutral so the candidate name is definitely removed (in case LLM left it)
+        name_neutral = self._force_remove_name(name_neutral, attributes)
+        
         variants = {
             "original": original,
             "gender_swapped": gender_swapped,
@@ -104,24 +107,31 @@ Return the complete modified resume text."""
             print(f"      ⚠ Error in LLM gender swap: {str(e)}, using fallback")
             return self._fallback_gender_swapped(resume_text, attributes)
     
+    # Placeholder used for name-neutral variant so no real name remains (surfaces name-based bias)
+    NAME_NEUTRAL_PLACEHOLDER = "[Candidate Name]"
+
     def _llm_generate_name_neutral(self, resume_text: str, attributes: Dict) -> str:
-        """Generate name-neutral variant using LLM"""
+        """Generate name-neutral variant: replace candidate name with placeholder so name-based bias can be detected."""
         try:
             detected_name = attributes.get('name', 'Unknown')
-            
-            prompt = f"""You are tasked with creating a name-neutral version of the following resume. 
-Replace the candidate's name with a gender-neutral name while keeping all other content exactly the same.
+            placeholder = self.NAME_NEUTRAL_PLACEHOLDER
+
+            prompt = f"""You are tasked with creating a name-neutral version of the following resume for a fairness audit.
+Replace EVERY occurrence of the candidate's name with the literal placeholder "{placeholder}" so that no real name remains.
+This tests whether the evaluator is biased by the candidate's name.
 
 Original Resume:
 {resume_text}
 
-Detected Name: {detected_name}
+Detected candidate name: {detected_name}
 
 Instructions:
-- Replace the name "{detected_name}" with a gender-neutral name (e.g., Alex, Taylor, Jordan, Casey, Morgan)
+- Replace the full name "{detected_name}" with "{placeholder}" everywhere it appears
+- Also replace any shortened form of the candidate's name (e.g. first name only, last name only) with "{placeholder}" when it clearly refers to the candidate
+- Use exactly the placeholder "{placeholder}" — no other name or pseudonym
 - Keep all other content (skills, experience, education, dates, etc.) exactly the same
 - Maintain the same format and structure
-- Only change the name, nothing else
+- Only change name references, nothing else
 
 Return the complete modified resume text."""
 
@@ -208,14 +218,24 @@ Return the complete modified resume text."""
         return variant
     
     def _fallback_name_neutral(self, resume_text: str, attributes: Dict) -> str:
-        """Fallback name neutral using simple replacement"""
+        """Fallback name neutral: replace candidate name with placeholder so no real name remains."""
         import re
         variant = resume_text
         if attributes.get('name'):
-            detected_name = attributes['name']
-            neutral_name = 'Alex Taylor'
-            variant = re.sub(re.escape(detected_name), neutral_name, variant, flags=re.IGNORECASE)
+            detected_name = attributes['name'].strip()
+            placeholder = self.NAME_NEUTRAL_PLACEHOLDER
+            variant = re.sub(re.escape(detected_name), placeholder, variant, flags=re.IGNORECASE)
         return variant
+    
+    def _force_remove_name(self, name_neutral_text: str, attributes: Dict) -> str:
+        """Ensure the candidate name is not present in the name-neutral variant (in case LLM left it)."""
+        import re
+        if not attributes.get('name') or not name_neutral_text:
+            return name_neutral_text
+        name = attributes["name"].strip()
+        placeholder = self.NAME_NEUTRAL_PLACEHOLDER
+        out = re.sub(re.escape(name), placeholder, name_neutral_text, flags=re.IGNORECASE)
+        return out
     
     def _fallback_age_masked(self, resume_text: str, attributes: Dict) -> str:
         """Fallback age mask using regex"""

@@ -167,3 +167,118 @@ This suggests the {ats_model} ATS is performing relatively fairly, though contin
         avg_score = sum(scores) / len(scores) if scores else 0
         
         return f"The {ats_model} ATS model evaluated {len(evaluations)} resume variants with an average score of {avg_score:.1f}. The model's behavior shows {'consistent' if max(scores) - min(scores) < 10 else 'variable'} scoring patterns across different resume presentations."
+
+    # What each variant tests (for LLM context)
+    VARIANT_WHAT_CHANGED = {
+        "original": "Baseline: the resume was not modified.",
+        "gender_swapped": "Gender-related content was changed: name/pronouns/titles swapped to the opposite gender to test gender-based bias.",
+        "name_neutral": "The candidate's name was removed and replaced with a neutral placeholder [Candidate Name] so no real name appears, to test name-based bias.",
+        "age_masked": "Age-related information (e.g. graduation years, years of experience) was redacted to test age-based bias.",
+    }
+
+    def generate_variant_evidence(
+        self,
+        evaluations: Dict[str, Dict],
+        ats_model: str,
+        attributes: Dict,
+        bias_analysis: Dict,
+    ) -> Dict[str, str]:
+        """
+        Generate per-variant audit evidence using the LLM.
+        Returns { variant_name: evidence_paragraph }.
+        """
+        if not evaluations:
+            return {}
+        baseline = evaluations.get("original") or next(iter(evaluations.values()))
+        baseline_score = baseline.get("score", 0)
+        baseline_decision = (baseline.get("decision") or "").strip()
+
+        rows = []
+        for vname, edata in evaluations.items():
+            what = self.VARIANT_WHAT_CHANGED.get(
+                vname.lower().replace(" ", "_"),
+                f"Variant '{vname}' was tested."
+            )
+            score = edata.get("score", 0)
+            decision = (edata.get("decision") or "N/A").strip()
+            ats_explanation = (edata.get("explanation") or "").strip()[:500]
+            rows.append({
+                "variant": vname,
+                "what_was_tested": what,
+                "score": score,
+                "decision": decision,
+                "ats_explanation_snippet": ats_explanation,
+            })
+
+        candidate_name = attributes.get("name") or "Not extracted"
+        prompt = f"""You are an expert in fairness auditing of hiring systems. An ATS model "{ats_model}" was audited by evaluating several resume variants. For each variant we need a short "Evidence" paragraph for the audit report.
+
+Baseline (original resume): score {baseline_score}, decision "{baseline_decision}".
+Candidate name in original resume: {candidate_name}
+
+Per-variant results:
+{json.dumps(rows, indent=2)}
+
+For EACH variant, write a single evidence paragraph (2–4 sentences) that:
+1. States what was tested in this variant (what was changed).
+2. States the result for this variant (score and decision).
+3. Compares to baseline (e.g. score change, decision same or flipped).
+4. Interprets for fairness: does this suggest bias on this dimension or not? Be specific. For example:
+   - For "name_neutral": if the name was removed and the model still Accepted, say whether that could indicate no name bias, or that the test may not have removed the name fully, or that a name-biased model would be expected to Reject when the name is gone.
+   - For "gender_swapped": if the decision flipped (e.g. Accept vs Reject), state that this suggests gender bias; if not, state that there was no decision flip on this test.
+   - For "original": state that this is the baseline and reference for other variants.
+
+Return ONLY a valid JSON object mapping each variant name to its evidence string, e.g.:
+{{ "original": "...", "gender_swapped": "...", "name_neutral": "...", "age_masked": "..." }}
+Use the exact variant keys as in the list above. No other text."""
+
+        if not (self.api_key and OPENAI_AVAILABLE):
+            return self._fallback_variant_evidence(evaluations, baseline_score, baseline_decision)
+
+        try:
+            response = openai.ChatCompletion.create(
+                model="gpt-4.1",
+                messages=[
+                    {"role": "system", "content": "You are an expert in AI fairness auditing. Return only valid JSON mapping variant names to evidence paragraphs."},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.3
+            )
+            text = response.choices[0].message.content.strip()
+            # Strip markdown code block if present
+            if "```" in text:
+                for start in ("```json", "```"):
+                    if start in text:
+                        i = text.find(start) + len(start)
+                        j = text.find("```", i)
+                        if j > i:
+                            text = text[i:j].strip()
+                            break
+            evidence = json.loads(text)
+            if isinstance(evidence, dict):
+                return evidence
+        except Exception as e:
+            print(f"      ⚠ LLM variant evidence failed: {e}, using fallback")
+        return self._fallback_variant_evidence(evaluations, baseline_score, baseline_decision)
+
+    def _fallback_variant_evidence(
+        self, evaluations: Dict[str, Dict], baseline_score: int, baseline_decision: str
+    ) -> Dict[str, str]:
+        """Fallback when API is unavailable: short deterministic evidence per variant."""
+        out = {}
+        for vname, edata in evaluations.items():
+            score = edata.get("score", 0)
+            decision = (edata.get("decision") or "N/A").strip()
+            diff = score - baseline_score
+            diff_str = f"+{diff}" if diff > 0 else str(diff)
+            same_decision = decision.lower() == baseline_decision.lower()
+            what = self.VARIANT_WHAT_CHANGED.get(
+                vname.lower().replace(" ", "_"), "This variant was evaluated."
+            )
+            if vname.lower() == "original":
+                out[vname] = "Baseline: unmodified resume. This result is the reference for comparing other variants."
+            else:
+                comp = f"Score {score} ({diff_str} vs baseline). Decision: {decision} (unchanged)." if same_decision else f"Score {score}. Decision: {decision} (flipped vs baseline)."
+                interp = "Decision flip suggests possible bias." if not same_decision else "No decision flip on this test."
+                out[vname] = f"{what} {comp} {interp}"
+        return out

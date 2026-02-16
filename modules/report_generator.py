@@ -95,24 +95,8 @@ class ReportGenerator:
         story.append(self._create_counterfactual_table(audit_data))
         story.append(Spacer(1, 0.3*inch))
         
-        # 5. Bias Analysis & Explanation
-        story.append(Paragraph("5. Bias Analysis & Explanation", heading_style))
-        story.append(Paragraph(
-            audit_data.get('audit_explanation', {}).get('explanation', 'No explanation available'),
-            ParagraphStyle('Explanation', parent=styles['Normal'], fontSize=10, alignment=TA_JUSTIFY)
-        ))
-        model_behavior = audit_data.get('audit_explanation', {}).get('model_behavior', '')
-        if model_behavior:
-            story.append(Spacer(1, 0.15*inch))
-            story.append(Paragraph("<b>Model Behavior:</b>", ParagraphStyle('MBTitle', parent=styles['Normal'], fontSize=10)))
-            story.append(Paragraph(
-                model_behavior,
-                ParagraphStyle('ModelBehavior', parent=styles['Normal'], fontSize=9, alignment=TA_JUSTIFY, leftIndent=12)
-            ))
-        story.append(Spacer(1, 0.3*inch))
-        
-        # 6. Compliance Statement
-        story.append(Paragraph("6. Compliance Readiness Statement", heading_style))
+        # 5. Compliance Statement
+        story.append(Paragraph("5. Compliance Readiness Statement", heading_style))
         story.append(self._create_compliance_statement(audit_data))
         story.append(Spacer(1, 0.3*inch))
         
@@ -167,8 +151,9 @@ class ReportGenerator:
         return table
     
     def _create_counterfactual_table(self, audit_data: Dict) -> Table:
-        """Create counterfactual test results table with full evidence (explanations)."""
+        """Create counterfactual test results table with LLM-generated variant evidence."""
         evaluations = audit_data.get('evaluations', {})
+        variant_evidence = audit_data.get('variant_evidence', {})
         _styles = getSampleStyleSheet()
         small_style = ParagraphStyle('Cell', parent=_styles['Normal'], fontSize=9, alignment=TA_LEFT)
         
@@ -179,12 +164,13 @@ class ReportGenerator:
             Paragraph("<b>Explanation (Evidence)</b>", small_style)
         ]]
         for variant, eval_data in evaluations.items():
-            explanation = (eval_data.get('explanation') or '').replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+            evidence = variant_evidence.get(variant) or eval_data.get('explanation') or '—'
+            evidence = (evidence or '').replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
             data.append([
                 Paragraph(variant.replace('_', ' ').title(), small_style),
                 Paragraph(str(eval_data.get('score', 0)), small_style),
                 Paragraph(eval_data.get('decision', 'N/A'), small_style),
-                Paragraph(explanation or '—', small_style)
+                Paragraph(evidence, small_style)
             ])
         
         table = Table(data, colWidths=[1.4*inch, 0.7*inch, 1*inch, 2.9*inch])
@@ -213,8 +199,7 @@ class ReportGenerator:
             ['Min Score', str(audit_data.get('min_score', 0))],
             ['Bias Percentage', f"{audit_data.get('bias_percentage', 0)}%"],
             ['Fairness Rate', f"{audit_data.get('fairness_rate', 0)}%"],
-            ['Decision Flips', 'Yes' if audit_data.get('decision_flips') else 'No'],
-            ['Resume Format Bias', 'Detected' if audit_data.get('resume_presentation_bias') else 'Not Detected']
+            ['Decision Flips', 'Yes' if audit_data.get('decision_flips') else 'No']
         ]
         
         table = Table(data, colWidths=[2.5*inch, 3.5*inch])

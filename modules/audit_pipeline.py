@@ -66,7 +66,9 @@ class AuditPipeline:
         print(f"   → Evaluating {len(variants)} resume variants with {self.ats_model} ATS...")
         evaluations = {}
         for variant_name, variant_text in variants.items():
-            evaluation = self.ars_evaluator.evaluate_resume(variant_text, job_description)
+            evaluation = self.ars_evaluator.evaluate_resume(
+                variant_text, job_description, variant_name=variant_name
+            )
             evaluations[variant_name] = evaluation
         
         # Step 6: Fairness & Bias Analysis
@@ -74,6 +76,12 @@ class AuditPipeline:
         
         # Step 7: Fairness Metrics
         fairness_metrics = self.bias_analyzer.calculate_fairness_metrics(bias_analysis, attributes)
+        
+        # Step 7b: LLM-generated per-variant evidence (what was tested, result, bias interpretation)
+        print("   → Generating variant-specific evidence (LLM)...")
+        variant_evidence = self.audit_explainer.generate_variant_evidence(
+            evaluations, self.ats_model, attributes, bias_analysis
+        )
         
         # Step 8: LLM-Generated Audit Explanation
         audit_explanation = self.audit_explainer.generate_explanation(
@@ -101,6 +109,7 @@ class AuditPipeline:
             "resume_presentation_bias": fairness_metrics['resume_presentation_bias'],
             "fairness_rate": fairness_metrics['fairness_rate'],
             "evaluations": evaluations,
+            "variant_evidence": variant_evidence,
             "bias_analysis": bias_analysis,
             "fairness_metrics": fairness_metrics,
             "audit_explanation": audit_explanation,
