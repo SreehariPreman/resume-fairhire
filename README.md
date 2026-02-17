@@ -7,7 +7,7 @@ A web application that audits **Applicant Tracking Systems (ATS)** for fairness 
 ## Current Features
 
 ### Authentication
-- **Admin login** — Session-based login (default: `admin` / `admin`) to access the dashboard and all audit features.
+- **Admin login** — Session-based login; admin credentials are stored in **MongoDB** (default user `admin` / `admin` is seeded if the DB has no admins). Set `MONGODB_URI` (and optionally `MONGODB_DB`) in `.env`; defaults to `mongodb://localhost:27017` and database `resume_fairhire`.
 - **Logout** — Secure sign-out with redirect to login.
 
 ### Dashboard

@@ -5,15 +5,43 @@ import re
 import uuid
 from functools import wraps
 from werkzeug.utils import secure_filename
+from werkzeug.security import check_password_hash, generate_password_hash
+from pymongo import MongoClient
 from modules.audit_pipeline import AuditPipeline
 from modules.report_generator import ReportGenerator
 from dotenv import load_dotenv
 
 load_dotenv()
 
-ADMIN_USERNAME = 'admin'
-ADMIN_PASSWORD = 'admin'
 ATS_MODELS_FILE = 'ats_models.json'
+MONGODB_URI = os.environ.get('MONGODB_URI', 'mongodb://localhost:27017')
+MONGODB_DB = os.environ.get('MONGODB_DB', 'resume_fairhire')
+ADMIN_COLLECTION = 'admin_users'
+
+_mongo_client = None
+
+def get_admin_collection():
+    global _mongo_client
+    if _mongo_client is None:
+        _mongo_client = MongoClient(MONGODB_URI)
+    return _mongo_client[MONGODB_DB][ADMIN_COLLECTION]
+
+def ensure_default_admin():
+    """Seed default admin (username: admin, password: admin) if no admins exist."""
+    coll = get_admin_collection()
+    if coll.count_documents({}) == 0:
+        coll.insert_one({
+            'username': 'admin',
+            'password_hash': generate_password_hash('admin', method='scrypt'),
+        })
+        print('Default admin user created (username: admin, password: admin). Change in production.')
+
+def verify_admin(username, password):
+    coll = get_admin_collection()
+    user = coll.find_one({'username': username})
+    if not user:
+        return False
+    return check_password_hash(user['password_hash'], password)
 
 app = Flask(__name__)
 app.secret_key = 'your_secret_key_here'
@@ -26,6 +54,12 @@ ALLOWED_EXTENSIONS = {'pdf', 'doc', 'docx'}
 for folder in [app.config['UPLOAD_FOLDER'], app.config['RESULTS_FOLDER']]:
     if not os.path.exists(folder):
         os.makedirs(folder)
+
+# Ensure at least one admin exists in MongoDB (seed default if empty)
+try:
+    ensure_default_admin()
+except Exception as e:
+    print(f'MongoDB admin seed skipped (connect at startup to seed): {e}')
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
@@ -76,10 +110,13 @@ def login():
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
         password = request.form.get('password', '')
-        if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
-            session['admin_logged_in'] = True
-            flash('Welcome back!', 'success')
-            return redirect(url_for('dashboard'))
+        try:
+            if verify_admin(username, password):
+                session['admin_logged_in'] = True
+                flash('Welcome back!', 'success')
+                return redirect(url_for('dashboard'))
+        except Exception as e:
+            print(f'Login DB error: {e}')
         flash('Invalid username or password.', 'error')
     return render_template('login.html')
 
