@@ -153,6 +153,10 @@ def upload_resume(company_name):
     job_title = request.form.get('job_title', 'Unknown Position')
     job_location = request.form.get('job_location', 'Unknown Location')
     job_description = request.form.get('job_description', '')
+    candidate_gender = (request.form.get('candidate_gender') or '').strip().lower()
+    if candidate_gender not in ('male', 'female'):
+        flash('Please select candidate gender (Male or Female).', 'error')
+        return redirect(url_for('company', company_name=company_name))
     
     if file.filename == '':
         flash('No file selected', 'error')
@@ -196,7 +200,8 @@ def upload_resume(company_name):
                 job_description=job_description,
                 job_title=job_title,
                 job_location=job_location,
-                audit_id=audit_id
+                audit_id=audit_id,
+                candidate_gender=candidate_gender
             )
             
             # Generate PDF report
@@ -250,6 +255,10 @@ def upload_custom(model_id):
     job_title = request.form.get('job_title', 'Unknown Position')
     job_location = request.form.get('job_location', 'Unknown Location')
     job_description = request.form.get('job_description', '')
+    candidate_gender = (request.form.get('candidate_gender') or '').strip().lower()
+    if candidate_gender not in ('male', 'female'):
+        flash('Please select candidate gender (Male or Female).', 'error')
+        return redirect(url_for('custom_model', model_id=model_id))
     
     if file.filename == '':
         flash('No file selected', 'error')
@@ -288,7 +297,8 @@ def upload_custom(model_id):
                 job_description=job_description,
                 job_title=job_title,
                 job_location=job_location,
-                audit_id=audit_id
+                audit_id=audit_id,
+                candidate_gender=candidate_gender
             )
             
             print("\n" + "="*80)

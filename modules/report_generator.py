@@ -137,6 +137,9 @@ class ReportGenerator:
             ['Job Location', audit_data.get('job_location', 'Unknown')],
             ['Test Date', datetime.now().strftime('%Y-%m-%d')]
         ]
+        attrs = audit_data.get('attributes') or {}
+        if attrs.get('candidate_gender') in ('male', 'female'):
+            data.append(['Candidate gender (as provided)', attrs['candidate_gender'].capitalize()])
         
         table = Table(data, colWidths=[2*inch, 4*inch])
         table.setStyle(TableStyle([

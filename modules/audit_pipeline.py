@@ -32,7 +32,8 @@ class AuditPipeline:
         job_description: str,
         job_title: str,
         job_location: str,
-        audit_id: str = None
+        audit_id: str = None,
+        candidate_gender: str = None
     ) -> Dict:
         """
         Execute complete audit pipeline
@@ -55,6 +56,10 @@ class AuditPipeline:
         
         # Step 3: Sensitive Attribute Extraction
         attributes = self.attribute_extractor.extract_all_attributes(resume_text)
+        # Use user-provided candidate gender (from upload form) instead of inferring from resume
+        if candidate_gender in ('male', 'female'):
+            attributes['candidate_gender'] = candidate_gender
+            print(f"   ✓ Using candidate gender from upload: {candidate_gender}")
         
         # Step 4: Counterfactual Resume Generation
         variants = self.counterfactual_generator.generate_all_variants(resume_text, attributes, audit_id=audit_id)

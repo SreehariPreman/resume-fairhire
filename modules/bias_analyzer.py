@@ -78,9 +78,11 @@ class BiasAnalyzer:
         print("="*80)
         print("   → Calculating comprehensive fairness metrics...")
         
-        # Sensitive Attribute Influence
+        # Sensitive Attribute Influence (use user-provided candidate_gender when present)
         attribute_influence = {}
-        if attributes.get('gender_indicators'):
+        if attributes.get('candidate_gender') in ('male', 'female'):
+            attribute_influence['gender'] = True
+        elif attributes.get('gender_indicators'):
             attribute_influence['gender'] = len(attributes['gender_indicators']) > 0
         if attributes.get('age_indicators'):
             attribute_influence['age'] = len(attributes['age_indicators']) > 0
